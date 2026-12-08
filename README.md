@@ -1,72 +1,112 @@
-# BiblioControle
+# BiblioControle — Sistema de Gestão de Bibliotecas
 
-- Developer: Everton Ferreira
-- Status: Concluido
-## Descrição
-BiblioControle é um sistema projetado para simplificar as operações diárias de uma biblioteca. Ele ajuda a otimizar processos que antes eram realizados manualmente, garantindo maior eficiência e segurança na gestão dos dados da biblioteca.
+Sistema web para bibliotecas escolares e universitárias: acervo, leitores, empréstimos, consultas no local e frequência, com leitura de código de barras e uma área própria para o aluno.
+
+**Demo:** [biblio-controle.vercel.app](https://biblio-controle.vercel.app) · **Status:** em produção, em evolução
+
+## O problema
+
+Em muitas bibliotecas o empréstimo ainda é anotado em fichas de papel ou planilhas. Fica difícil saber quais livros estão fora, quem está com atraso, quem pode ou não pegar um livro e quantas pessoas usam o espaço. O BiblioControle registra cada movimentação, mostra a disponibilidade do acervo em tempo real e agiliza o balcão com leitura de código de barras.
 
 ## Funcionalidades
-- Registro de livros
-- Devolução de livros (retorno à circulação)
-- Empréstimo de livros (para leitores)
-- Cadastro de usuários
-- Gerenciamento da lista de usuários
-- Gerenciamento da lista de livros
-- Registro de informações da biblioteca
-- Filtro por categorias e autores
+
+- **Acervo:** cadastro individual ou em lote, busca por gênero e autor, estatísticas e consulta por código de barras
+- **Leitores:** cadastro por curso e turma, busca, carteirinha com código de barras e bloqueio de usuários
+- **Empréstimos e devoluções:** empréstimos ativos, histórico, devolução e indicadores
+- **Consultas no local:** registro de livros usados dentro da biblioteca, com devolução e estatísticas
+- **Frequência:** listas de presença com registro de entrada e saída
+- **Área do aluno:** login próprio, painel com seus empréstimos e livros disponíveis
+- **Perfis de acesso:** aluno, assistente e administrador; exclusões restritas ao administrador
+- **Sessão:** logout automático por inatividade
 
 ## Tecnologias
-- EJS
-- JavaScript
-- Node.js
-- Express.js
-- MySQL
-- Electon.js
 
-## Contribuição
-O BiblioControle tem como objetivo simplificar as atividades diárias das bibliotecas, automatizando e acelerando tarefas que antes eram manuais. O sistema garante a segurança dos dados dos usuários, tornando a gestão da biblioteca mais eficiente.
+| Camada | Ferramentas |
+|---|---|
+| Front-end | React 19, Vite, Tailwind CSS, React Router, React Hook Form, Axios, JsBarcode, Lucide |
+| Back-end | Node.js 18+, Express, Sequelize (ORM), Joi e express-validator |
+| Segurança | JWT, bcrypt, Helmet, express-rate-limit, CORS com lista de origens |
+| Banco de dados | PostgreSQL (Supabase) |
+| Deploy | Vercel (front-end e API serverless) |
 
-## 📦 Instalação
+## Arquitetura
 
-Para instalar o sistema, siga os passos abaixo:
+```
+BiblioControle/
+├── client/                 # SPA em React (Vite)
+│   └── src/
+│       ├── pages/          # Dashboard, Books, Loans, Users, Attendance, LocalConsultations, Student*
+│       ├── components/     # layout, ui e carteirinha do aluno
+│       ├── context/        # autenticação e notificações (toast)
+│       ├── hooks/          # leitor de código de barras e logout por inatividade
+│       └── services/       # cliente HTTP, autenticação e validação
+└── server/                 # API REST em Express
+    ├── src/
+    │   ├── routes/         # auth, users, books, loans, local-consultations, attendance, student
+    │   ├── controllers/    # regras de negócio de cada módulo
+    │   ├── models/         # Admin, User, Book, Loan, LocalConsultation, AttendanceList/Record, BlockedUser
+    │   ├── middleware/     # autenticação JWT, perfis e validação de entrada
+    │   └── config/         # conexão Sequelize + PostgreSQL
+    ├── sync_db.js          # cria/atualiza as tabelas
+    └── seed.js             # cria um administrador inicial
+```
 
-1. Instale a versão LTS do [Node.js](https://nodejs.org/).
-2. Instale um banco de dados [MySQL](https://www.mysql.com/).
-3. Crie um banco de dados com nome que está no banco de dados do arquivo .
-4. Instale as dependências necessárias:
+A API tem 44 endpoints organizados em 7 módulos, todos sob o prefixo `/api` (ex.: `GET /api/books`, `POST /api/loans`, `GET /api/health`).
 
-   ```
-   npm install sequelize
-   npm install mysql2
-   npm install express
-   npm install ejs
-   npm install electon
+## Como executar localmente
 
-## ⚙️ Uso
+Pré-requisitos: Node.js 18+ e um banco PostgreSQL (local ou Supabase).
 
-Para utilizar o sistema, siga os passos abaixo:
+```bash
+git clone https://github.com/EvertonSantosBR/BiblioControle.git
+cd BiblioControle
+```
 
-1. Navegue até a pasta onde você salvou os arquivos do OPN Finance.
-2. Execute o seguinte comando para iniciar o servidor:
+**1. API**
 
-   ```
-   nodemon start
+```bash
+cd server
+npm install
+```
 
-## 💻 Contribuição e Desenvolvimento
+Crie `server/src/.env`:
 
-Contribuições são bem-vindas! Para contribuir com o projeto, siga os passos abaixo:
+```env
+DATABASE_URL=postgres://usuario:senha@host:5432/bibliocontrole
+JWT_SECRET=gere-uma-chave-longa-e-aleatoria
+CLIENT_URL=http://localhost:5173
+NODE_ENV=development
+PORT=5000
+```
 
-1. Faça testes no seu ambiente local e explore as funcionalidades do sistema.
-2. Verifique quais melhorias e recursos podem ser acrescentados.
-3. Entre em contato conosco através dos nossos canais de atendimento para sugestões ou melhorias.
+```bash
+node sync_db.js   # cria as tabelas
+node seed.js      # cria o administrador inicial (troque a senha depois do primeiro acesso)
+npm run dev       # API em http://localhost:5000
+```
 
-## 📜 Licença e Direitos Autorais
+**2. Front-end** (em outro terminal)
 
-O sistema **BiblioControle** é de uso livre, mas **é ilegal vendê-lo sem a autorização dos criadores**.
+```bash
+cd client
+npm install
+cp .env.example .env   # VITE_API_URL=http://localhost:5000
+npm run dev            # http://localhost:5173
+```
 
-## 📧 Contato e Suporte
+No Windows, `iniciar-bibliocontrole.bat` sobe a API e o front-end de uma vez.
 
-Caso precise de mais informações ou tenha dúvidas, entre em contato conosco pelo e-mail:
+## Demonstração
 
-- 📧 E-MAIL: (evertnnsantts@gmail.com)
+<!-- Substitua pelos prints do sistema -->
+| Painel | Empréstimos | Área do aluno |
+|---|---|---|
+| ![Painel](docs/dashboard.png) | ![Empréstimos](docs/emprestimos.png) | ![Aluno](docs/aluno.png) |
 
+## Histórico
+
+A primeira versão (2024) usava EJS, MySQL e Electron. A versão atual separou front-end e API, migrou para PostgreSQL e passou a rodar na Vercel.
+
+## Autor
+
+**Everton Ferreira dos Santos** — [LinkedIn](https://www.linkedin.com/in/evertonferreira7/) · [GitHub](https://github.com/EvertonSantosBR)
